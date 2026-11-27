@@ -28,6 +28,11 @@ var defaultUAFragments = []string{
 	"httpclient",
 	"libwww",
 	"okhttp",
+	// Meta / Facebook link preview crawlers (facebookexternalhit does not contain "bot").
+	"facebookexternalhit",
+	"facebot",
+	"meta-externalagent",
+	"meta-externalfetcher",
 }
 
 // Input is everything the gate needs from one request. Country is already resolved.

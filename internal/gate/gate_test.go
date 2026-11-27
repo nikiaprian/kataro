@@ -152,6 +152,19 @@ routes:
 		t.Fatalf("bot = %d %q", bot.Status, bot.Location)
 	}
 
+	metaUAs := []string{
+		`facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)`,
+		`Facebot`,
+		`Mozilla/5.0 (compatible; meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))`,
+		`meta-externalfetcher/1.0`,
+	}
+	for _, ua := range metaUAs {
+		got := g.Decide(Input{Host: "go.example.com", UserAgent: ua, Country: "ID"})
+		if got.Status != http.StatusFound || got.Location != "https://safe.example/home" {
+			t.Fatalf("meta crawler %q = %d %q", ua, got.Status, got.Location)
+		}
+	}
+
 	allowed := g.Decide(Input{Host: "go.example.com", UserAgent: chrome, Country: "ID"})
 	if allowed.Status != http.StatusFound || allowed.Location != "https://offer.example/landing" {
 		t.Fatalf("allowed = %d %q", allowed.Status, allowed.Location)

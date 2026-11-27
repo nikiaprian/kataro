@@ -17,6 +17,8 @@ bot:
   # User-agent kosong ditolak.
   block_empty_user_agent: true
   # Pola tambahan, tidak peka huruf besar/kecil, dicocokkan sebagai potongan teks.
+  # Crawler Meta (facebookexternalhit, Facebot, meta-externalagent, meta-externalfetcher)
+  # sudah ada di daftar bawaan dan diperlakukan sama seperti negara yang diblokir.
   user_agent_contains: []
 
 # Penyaring spam. Keduanya mati sampai diubah dari dashboard.
@@ -33,3 +35,6 @@ domains:
 routes:
   - host: go.example.com
     target: https://offer.example/landing
+    # Bot dan negara diblokir diarahkan ke sini (misalnya root halaman tujuan).
+    # Kalau kosong, permintaan ditolak dengan 403.
+    blocked_target: https://offer.example/

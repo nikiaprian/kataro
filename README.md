@@ -66,7 +66,9 @@ Proxy harus mengirim IP pengunjung di `X-Forwarded-For`.
 
 ## Blokir bot
 
-Daftar bawaan menolak user-agent yang memuat potongan seperti `bot`, `spider`, `crawler`, `headless`, `curl`, `wget`, `python-requests`, dan klien otomatis sejenis. Pola tambahan bisa diisi di `bot.user_agent_contains`.
+Daftar bawaan menolak user-agent yang memuat potongan seperti `bot`, `spider`, `crawler`, `headless`, `curl`, `wget`, `python-requests`, crawler Meta (`facebookexternalhit`, `Facebot`, `meta-externalagent`, `meta-externalfetcher`), dan klien otomatis sejenis. Pola tambahan bisa diisi di `bot.user_agent_contains`.
+
+Bot dan negara yang diblokir diarahkan ke `blocked_target` pada route tersebut (misalnya root halaman tujuan). Kalau `blocked_target` kosong, permintaan ditolak dengan 403.
 
 Bot yang meniru browser biasa tidak terdeteksi.
 
