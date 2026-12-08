@@ -33,6 +33,11 @@ var defaultUAFragments = []string{
 	"facebot",
 	"meta-externalagent",
 	"meta-externalfetcher",
+	"meta-externalads",
+	"meta-webindexer",
+	"meta-social-crawler",
+	"meta-social-media-crawler",
+	"meta-external-ads-crawler",
 }
 
 // Input is everything the gate needs from one request. Country is already resolved.
