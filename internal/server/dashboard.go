@@ -19,16 +19,17 @@ type dashRoute struct {
 }
 
 type dashPage struct {
-	Domains     []string
-	Routes      []dashRoute
-	Countries   []string
-	Referers    []string
-	SSLEmail    string
-	ClickMax    int
-	ClickLimit  bool
-	RefererOnly bool
-	CSRF        string
-	Error       string
+	Domains         []string
+	Routes          []dashRoute
+	Countries       []string
+	Referers        []string
+	SSLEmail        string
+	ClickMax        int
+	ClickLimit      bool
+	RefererOnly     bool
+	BlockMetaAgents bool
+	CSRF            string
+	Error           string
 }
 
 var dashTmpl = template.Must(template.New("dashboard").Parse(`<!DOCTYPE html>
@@ -167,13 +168,14 @@ var dashTmpl = template.Must(template.New("dashboard").Parse(`<!DOCTYPE html>
 {{end}}
 
 <h2>Penyaring spam</h2>
-<p>Keduanya mati sampai dinyalakan.</p>
+<p>Batas klik dan sumber iklan mati sampai dinyalakan. Blokir agent Meta aktif secara bawaan.</p>
 <form method="post" action="/">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
   <input type="hidden" name="action" value="save_filters">
   <label class="check"><input type="checkbox" name="click_limit" value="1" {{if .ClickLimit}}checked{{end}}> Batas klik per IP</label>
   <input name="click_max" type="number" min="1" max="10000" value="{{.ClickMax}}"> kali per jam
   <label class="check"><input type="checkbox" name="referer_only" value="1" {{if .RefererOnly}}checked{{end}}> Hanya dari sumber iklan</label>
+  <label class="check"><input type="checkbox" name="block_meta_agents" value="1" {{if .BlockMetaAgents}}checked{{end}}> Blokir agent Facebook/Meta</label>
   <button type="submit">Simpan penyaring</button>
 </form>
 <form class="inline" method="post" action="/">
@@ -181,7 +183,7 @@ var dashTmpl = template.Must(template.New("dashboard").Parse(`<!DOCTYPE html>
   <input type="hidden" name="action" value="reset_clicks">
   <button type="submit">Reset klik pengunjung</button>
 </form>
-<p>Angka di atas adalah jumlah kunjungan yang lolos untuk satu IP dalam 1 jam. Beberapa permintaan dari klik yang sama dihitung satu kali. Sumber iklan adalah domain perujuk, misalnya <code>facebook.com</code> juga mencakup <code>l.facebook.com</code>. Kalau sumber masih kosong, menyalakan penyaring ini menolak semua kunjungan.</p>
+<p>Angka di atas adalah jumlah kunjungan yang lolos untuk satu IP dalam 1 jam. Beberapa permintaan dari klik yang sama dihitung satu kali. Sumber iklan adalah domain perujuk, misalnya <code>facebook.com</code> juga mencakup <code>l.facebook.com</code>. Kalau sumber masih kosong, menyalakan penyaring ini menolak semua kunjungan. Blokir agent Facebook/Meta mengarahkan crawler seperti <code>facebookexternalhit</code> ke tujuan diblokir; matikan jika ingin crawler melihat URL tujuan yang sama seperti pengunjung.</p>
 {{if .Referers}}
 <table>
 <tbody>
@@ -292,15 +294,16 @@ func (h *handler) dashPage(csrf, errMsg string) dashPage {
 		clickMax = 5
 	}
 	page := dashPage{
-		CSRF:        csrf,
-		Error:       errMsg,
-		Countries:   blockedList(h.cfg.Blocked),
-		Domains:     append([]string(nil), h.cfg.Domains...),
-		Referers:    append([]string(nil), h.cfg.Referers...),
-		SSLEmail:    h.cfg.SSLEmail,
-		ClickLimit:  h.cfg.ClickLimit,
-		ClickMax:    clickMax,
-		RefererOnly: h.cfg.RefererOnly,
+		CSRF:            csrf,
+		Error:           errMsg,
+		Countries:       blockedList(h.cfg.Blocked),
+		Domains:         append([]string(nil), h.cfg.Domains...),
+		Referers:        append([]string(nil), h.cfg.Referers...),
+		SSLEmail:        h.cfg.SSLEmail,
+		ClickLimit:      h.cfg.ClickLimit,
+		ClickMax:        clickMax,
+		RefererOnly:     h.cfg.RefererOnly,
+		BlockMetaAgents: h.cfg.BlockMetaAgents,
 	}
 	stats := h.stats.snapshot()
 	for _, route := range h.cfg.Routes {

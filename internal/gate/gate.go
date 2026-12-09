@@ -28,16 +28,17 @@ var defaultUAFragments = []string{
 	"httpclient",
 	"libwww",
 	"okhttp",
-	// Meta / Facebook link preview crawlers (facebookexternalhit does not contain "bot").
+}
+
+// Meta / Facebook crawlers. Checked before generic "bot"/"crawler" so the
+// block_meta_agents toggle can allow Facebot and meta-externalagent through.
+var metaUAFragments = []string{
 	"facebookexternalhit",
 	"facebot",
 	"meta-externalagent",
 	"meta-externalfetcher",
 	"meta-externalads",
 	"meta-webindexer",
-	"meta-social-crawler",
-	"meta-social-media-crawler",
-	"meta-external-ads-crawler",
 }
 
 // Input is everything the gate needs from one request. Country is already resolved.
@@ -66,7 +67,9 @@ type Gate struct {
 	routes      map[string][]config.Route
 	blocked     map[string]struct{}
 	needles     []string
+	metaNeedles []string
 	blockEmpty  bool
+	blockMeta   bool
 	refererOnly bool
 	referers    map[string]struct{}
 }
@@ -77,19 +80,8 @@ func New(cfg *config.Config) *Gate {
 	for _, r := range cfg.Routes {
 		routes[r.Host] = append(routes[r.Host], r)
 	}
-	needles := make([]string, 0, len(defaultUAFragments)+len(cfg.UAContains))
-	seen := make(map[string]struct{}, len(defaultUAFragments)+len(cfg.UAContains))
-	for _, n := range append(append([]string{}, defaultUAFragments...), cfg.UAContains...) {
-		n = strings.ToLower(strings.TrimSpace(n))
-		if n == "" {
-			continue
-		}
-		if _, ok := seen[n]; ok {
-			continue
-		}
-		seen[n] = struct{}{}
-		needles = append(needles, n)
-	}
+	metaNeedles := uniqueNeedles(metaUAFragments)
+	needles := uniqueNeedles(append(append([]string{}, defaultUAFragments...), cfg.UAContains...))
 	blocked := cfg.Blocked
 	if blocked == nil {
 		blocked = map[string]struct{}{}
@@ -102,10 +94,29 @@ func New(cfg *config.Config) *Gate {
 		routes:      routes,
 		blocked:     blocked,
 		needles:     needles,
+		metaNeedles: metaNeedles,
 		blockEmpty:  cfg.BlockEmptyUA,
+		blockMeta:   cfg.BlockMetaAgents,
 		refererOnly: cfg.RefererOnly,
 		referers:    referers,
 	}
+}
+
+func uniqueNeedles(values []string) []string {
+	out := make([]string, 0, len(values))
+	seen := make(map[string]struct{}, len(values))
+	for _, n := range values {
+		n = strings.ToLower(strings.TrimSpace(n))
+		if n == "" {
+			continue
+		}
+		if _, ok := seen[n]; ok {
+			continue
+		}
+		seen[n] = struct{}{}
+		out = append(out, n)
+	}
+	return out
 }
 
 // IsBot reports whether the user-agent is rejected.
@@ -219,7 +230,14 @@ func (g *Gate) isBot(ua string) bool {
 	if ua == "" {
 		return g.blockEmpty
 	}
-	for _, n := range g.needles {
+	if matchNeedle(ua, g.metaNeedles) {
+		return g.blockMeta
+	}
+	return matchNeedle(ua, g.needles)
+}
+
+func matchNeedle(ua string, needles []string) bool {
+	for _, n := range needles {
 		if strings.Contains(ua, n) {
 			return true
 		}

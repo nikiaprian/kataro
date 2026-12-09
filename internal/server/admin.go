@@ -120,7 +120,13 @@ func (h *handler) update(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 		err = h.apply(func(cfg *config.Config) (*config.Config, error) {
-			return config.SetFilters(cfg, r.PostForm.Get("click_limit") == "1", max, r.PostForm.Get("referer_only") == "1")
+			return config.SetFilters(
+				cfg,
+				r.PostForm.Get("click_limit") == "1",
+				max,
+				r.PostForm.Get("referer_only") == "1",
+				r.PostForm.Get("block_meta_agents") == "1",
+			)
 		})
 	case "add_referer":
 		err = h.apply(func(cfg *config.Config) (*config.Config, error) {

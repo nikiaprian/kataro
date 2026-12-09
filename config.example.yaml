@@ -16,12 +16,13 @@ blocked_countries:
 bot:
   # User-agent kosong ditolak.
   block_empty_user_agent: true
+  # Crawler Facebook/Meta diarahkan ke blocked_target. Matikan dari dashboard jika perlu.
+  # Default true kalau opsi ini tidak diisi.
+  block_meta_agents: true
   # Pola tambahan, tidak peka huruf besar/kecil, dicocokkan sebagai potongan teks.
-  # Crawler Meta (facebookexternalhit, Facebot, meta-externalagent, meta-externalfetcher)
-  # sudah ada di daftar bawaan dan diperlakukan sama seperti negara yang diblokir.
   user_agent_contains: []
 
-# Penyaring spam. Keduanya mati sampai diubah dari dashboard.
+# Penyaring spam. Batas klik dan sumber iklan mati sampai diubah dari dashboard.
 # click_limit: false
 # click_limit_max: 5
 # referer_only: false

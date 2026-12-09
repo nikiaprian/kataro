@@ -157,6 +157,8 @@ routes:
 		`Facebot`,
 		`Mozilla/5.0 (compatible; meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))`,
 		`meta-externalfetcher/1.0`,
+		`meta-externalads/1.1`,
+		`meta-webindexer/1.1`,
 	}
 	for _, ua := range metaUAs {
 		got := g.Decide(Input{Host: "go.example.com", UserAgent: ua, Country: "ID"})
@@ -168,6 +170,44 @@ routes:
 	allowed := g.Decide(Input{Host: "go.example.com", UserAgent: chrome, Country: "ID"})
 	if allowed.Status != http.StatusFound || allowed.Location != "https://offer.example/landing" {
 		t.Fatalf("allowed = %d %q", allowed.Status, allowed.Location)
+	}
+}
+
+func TestMetaAgentsToggle(t *testing.T) {
+	blocked := testGate(t, `
+bot:
+  block_meta_agents: true
+routes:
+  - host: go.example.com
+    target: https://offer.example/landing
+    blocked_target: https://safe.example/home
+`)
+	allowed := testGate(t, `
+bot:
+  block_meta_agents: false
+routes:
+  - host: go.example.com
+    target: https://offer.example/landing
+    blocked_target: https://safe.example/home
+`)
+	ua := `facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)`
+	facebot := `Facebot`
+
+	got := blocked.Decide(Input{Host: "go.example.com", UserAgent: ua, Country: "ID"})
+	if got.Location != "https://safe.example/home" {
+		t.Fatalf("meta on = %d %q", got.Status, got.Location)
+	}
+	got = allowed.Decide(Input{Host: "go.example.com", UserAgent: ua, Country: "ID"})
+	if got.Location != "https://offer.example/landing" {
+		t.Fatalf("meta off facebookexternalhit = %d %q", got.Status, got.Location)
+	}
+	got = allowed.Decide(Input{Host: "go.example.com", UserAgent: facebot, Country: "ID"})
+	if got.Location != "https://offer.example/landing" {
+		t.Fatalf("meta off Facebot = %d %q", got.Status, got.Location)
+	}
+	got = allowed.Decide(Input{Host: "go.example.com", UserAgent: "curl/8.0", Country: "ID"})
+	if got.Location != "https://safe.example/home" {
+		t.Fatalf("meta off still blocks curl = %d %q", got.Status, got.Location)
 	}
 }
 
