@@ -52,6 +52,9 @@ routes:
 	if !cfg.BlockMetaAgents {
 		t.Fatal("meta agents should be blocked by default")
 	}
+	if !cfg.BlockOtherAgents {
+		t.Fatal("other agents should be blocked by default")
+	}
 	if cfg.Routes[0].Host != "go.example.com" {
 		t.Fatalf("host = %q", cfg.Routes[0].Host)
 	}

@@ -126,6 +126,7 @@ func (h *handler) update(w http.ResponseWriter, r *http.Request) {
 				max,
 				r.PostForm.Get("referer_only") == "1",
 				r.PostForm.Get("block_meta_agents") == "1",
+				r.PostForm.Get("block_other_agents") == "1",
 			)
 		})
 	case "add_referer":

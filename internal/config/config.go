@@ -37,21 +37,22 @@ func (r Route) Incoming() string {
 
 // Config is the validated runtime configuration.
 type Config struct {
-	Listen          string
-	GeoIPDB         string
-	Trusted         []*net.IPNet
-	TrustedRaw      []string
-	Blocked         map[string]struct{}
-	BlockEmptyUA    bool
-	BlockMetaAgents bool
-	UAContains      []string
-	Domains         []string
-	Routes          []Route
-	SSLEmail        string
-	ClickLimit      bool
-	ClickLimitMax   int
-	RefererOnly     bool
-	Referers        []string
+	Listen           string
+	GeoIPDB          string
+	Trusted          []*net.IPNet
+	TrustedRaw       []string
+	Blocked          map[string]struct{}
+	BlockEmptyUA     bool
+	BlockMetaAgents  bool
+	BlockOtherAgents bool
+	UAContains       []string
+	Domains          []string
+	Routes           []Route
+	SSLEmail         string
+	ClickLimit       bool
+	ClickLimitMax    int
+	RefererOnly      bool
+	Referers         []string
 }
 
 type file struct {
@@ -72,6 +73,7 @@ type file struct {
 type botFile struct {
 	BlockEmptyUserAgent *bool    `yaml:"block_empty_user_agent"`
 	BlockMetaAgents     *bool    `yaml:"block_meta_agents"`
+	BlockOtherAgents    *bool    `yaml:"block_other_agents"`
 	UserAgentContains   []string `yaml:"user_agent_contains"`
 }
 
@@ -121,6 +123,10 @@ func Parse(raw []byte) (*Config, error) {
 	blockMeta := true
 	if f.Bot.BlockMetaAgents != nil {
 		blockMeta = *f.Bot.BlockMetaAgents
+	}
+	blockOther := true
+	if f.Bot.BlockOtherAgents != nil {
+		blockOther = *f.Bot.BlockOtherAgents
 	}
 
 	needles := make([]string, 0, len(f.Bot.UserAgentContains))
@@ -176,21 +182,22 @@ func Parse(raw []byte) (*Config, error) {
 	}
 
 	return &Config{
-		Listen:          listen,
-		GeoIPDB:         strings.TrimSpace(f.GeoIPDB),
-		Trusted:         trusted,
-		TrustedRaw:      trustedRaw,
-		Blocked:         blocked,
-		BlockEmptyUA:    blockEmpty,
-		BlockMetaAgents: blockMeta,
-		UAContains:      needles,
-		Domains:         domains,
-		Routes:          routes,
-		SSLEmail:        strings.TrimSpace(f.SSLEmail),
-		ClickLimit:      f.ClickLimit,
-		ClickLimitMax:   f.ClickLimitMax,
-		RefererOnly:     f.RefererOnly,
-		Referers:        referers,
+		Listen:           listen,
+		GeoIPDB:          strings.TrimSpace(f.GeoIPDB),
+		Trusted:          trusted,
+		TrustedRaw:       trustedRaw,
+		Blocked:          blocked,
+		BlockEmptyUA:     blockEmpty,
+		BlockMetaAgents:  blockMeta,
+		BlockOtherAgents: blockOther,
+		UAContains:       needles,
+		Domains:          domains,
+		Routes:           routes,
+		SSLEmail:         strings.TrimSpace(f.SSLEmail),
+		ClickLimit:       f.ClickLimit,
+		ClickLimitMax:    f.ClickLimitMax,
+		RefererOnly:      f.RefererOnly,
+		Referers:         referers,
 	}, nil
 }
 
@@ -452,6 +459,7 @@ func (c *Config) file() file {
 	}
 	blockEmpty := c.BlockEmptyUA
 	blockMeta := c.BlockMetaAgents
+	blockOther := c.BlockOtherAgents
 	return file{
 		Listen:           c.Listen,
 		GeoIPDB:          c.GeoIPDB,
@@ -460,6 +468,7 @@ func (c *Config) file() file {
 		Bot: botFile{
 			BlockEmptyUserAgent: &blockEmpty,
 			BlockMetaAgents:     &blockMeta,
+			BlockOtherAgents:    &blockOther,
 			UserAgentContains:   needles,
 		},
 		Domains:       domains,
@@ -475,7 +484,8 @@ func (c *Config) file() file {
 // SetFilters stores the optional spam filters.
 // max is the allowed redirects per IP per hour and is kept even while the limit is off.
 // blockMeta controls whether Facebook/Meta crawler user-agents are sent to blocked_target.
-func SetFilters(cfg *Config, clickOn bool, max int, refererOn bool, blockMeta bool) (*Config, error) {
+// blockOther controls other preview/search/SEO crawlers such as Googlebot and WhatsApp.
+func SetFilters(cfg *Config, clickOn bool, max int, refererOn bool, blockMeta bool, blockOther bool) (*Config, error) {
 	if max < 0 || max > 10000 {
 		return nil, fmt.Errorf("batas klik harus antara 1 dan 10000 per jam")
 	}
@@ -487,6 +497,7 @@ func SetFilters(cfg *Config, clickOn bool, max int, refererOn bool, blockMeta bo
 	next.ClickLimitMax = max
 	next.RefererOnly = refererOn
 	next.BlockMetaAgents = blockMeta
+	next.BlockOtherAgents = blockOther
 	return next, nil
 }
 

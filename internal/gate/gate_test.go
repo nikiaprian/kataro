@@ -211,6 +211,54 @@ routes:
 	}
 }
 
+func TestOtherAgentsToggle(t *testing.T) {
+	blocked := testGate(t, `
+bot:
+  block_other_agents: true
+routes:
+  - host: go.example.com
+    target: https://offer.example/landing
+    blocked_target: https://safe.example/home
+`)
+	allowed := testGate(t, `
+bot:
+  block_other_agents: false
+routes:
+  - host: go.example.com
+    target: https://offer.example/landing
+    blocked_target: https://safe.example/home
+`)
+	otherUAs := []string{
+		`Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)`,
+		`WhatsApp/2.0`,
+		`LinkedInBot/1.0`,
+		`Twitterbot/1.0`,
+		`Instagram 123.0`,
+	}
+	for _, ua := range otherUAs {
+		got := blocked.Decide(Input{Host: "go.example.com", UserAgent: ua, Country: "ID"})
+		if got.Location != "https://safe.example/home" {
+			t.Fatalf("other on %q = %d %q", ua, got.Status, got.Location)
+		}
+		got = allowed.Decide(Input{Host: "go.example.com", UserAgent: ua, Country: "ID"})
+		if got.Location != "https://offer.example/landing" {
+			t.Fatalf("other off %q = %d %q", ua, got.Status, got.Location)
+		}
+	}
+	got := allowed.Decide(Input{Host: "go.example.com", UserAgent: "curl/8.0", Country: "ID"})
+	if got.Location != "https://safe.example/home" {
+		t.Fatalf("other off still blocks curl = %d %q", got.Status, got.Location)
+	}
+	meta := allowed.Decide(Input{
+		Host: "go.example.com",
+		UserAgent: `facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)`,
+		Country: "ID",
+	})
+	if meta.Location != "https://safe.example/home" {
+		t.Fatalf("other off still blocks meta = %d %q", meta.Status, meta.Location)
+	}
+}
+
 func TestSameHostDifferentSlug(t *testing.T) {
 	g := testGate(t, `
 routes:

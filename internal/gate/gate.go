@@ -41,6 +41,31 @@ var metaUAFragments = []string{
 	"meta-webindexer",
 }
 
+// Other preview/search/SEO crawlers. Checked before generic needles so
+// block_other_agents can allow LinkedInBot/Googlebot through when off.
+var otherUAFragments = []string{
+	"googlebot",
+	"adsbot-google",
+	"mediapartners-google",
+	"google-read-aloud",
+	"storebot-google",
+	"google-site-verification",
+	"googleother",
+	"bingbot",
+	"bingpreview",
+	"instagram",
+	"linkedinbot",
+	"whatsapp",
+	"twitterbot",
+	"ia_archiver",
+	"semrushbot",
+	"ahrefsbot",
+	"mj12bot",
+	"dotbot",
+	"petalbot",
+	"yandexbot",
+}
+
 // Input is everything the gate needs from one request. Country is already resolved.
 type Input struct {
 	Host      string
@@ -64,14 +89,16 @@ type Decision struct {
 
 // Gate decides whether to reject or redirect a request.
 type Gate struct {
-	routes      map[string][]config.Route
-	blocked     map[string]struct{}
-	needles     []string
-	metaNeedles []string
-	blockEmpty  bool
-	blockMeta   bool
-	refererOnly bool
-	referers    map[string]struct{}
+	routes       map[string][]config.Route
+	blocked      map[string]struct{}
+	needles      []string
+	metaNeedles  []string
+	otherNeedles []string
+	blockEmpty   bool
+	blockMeta    bool
+	blockOther   bool
+	refererOnly  bool
+	referers     map[string]struct{}
 }
 
 // New builds a gate from validated config.
@@ -81,6 +108,7 @@ func New(cfg *config.Config) *Gate {
 		routes[r.Host] = append(routes[r.Host], r)
 	}
 	metaNeedles := uniqueNeedles(metaUAFragments)
+	otherNeedles := uniqueNeedles(otherUAFragments)
 	needles := uniqueNeedles(append(append([]string{}, defaultUAFragments...), cfg.UAContains...))
 	blocked := cfg.Blocked
 	if blocked == nil {
@@ -91,14 +119,16 @@ func New(cfg *config.Config) *Gate {
 		referers[host] = struct{}{}
 	}
 	return &Gate{
-		routes:      routes,
-		blocked:     blocked,
-		needles:     needles,
-		metaNeedles: metaNeedles,
-		blockEmpty:  cfg.BlockEmptyUA,
-		blockMeta:   cfg.BlockMetaAgents,
-		refererOnly: cfg.RefererOnly,
-		referers:    referers,
+		routes:       routes,
+		blocked:      blocked,
+		needles:      needles,
+		metaNeedles:  metaNeedles,
+		otherNeedles: otherNeedles,
+		blockEmpty:   cfg.BlockEmptyUA,
+		blockMeta:    cfg.BlockMetaAgents,
+		blockOther:   cfg.BlockOtherAgents,
+		refererOnly:  cfg.RefererOnly,
+		referers:     referers,
 	}
 }
 
@@ -232,6 +262,9 @@ func (g *Gate) isBot(ua string) bool {
 	}
 	if matchNeedle(ua, g.metaNeedles) {
 		return g.blockMeta
+	}
+	if matchNeedle(ua, g.otherNeedles) {
+		return g.blockOther
 	}
 	return matchNeedle(ua, g.needles)
 }

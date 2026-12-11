@@ -68,7 +68,9 @@ Proxy harus mengirim IP pengunjung di `X-Forwarded-For`.
 
 Daftar bawaan menolak user-agent yang memuat potongan seperti `bot`, `spider`, `crawler`, `headless`, `curl`, `wget`, `python-requests`, dan klien otomatis sejenis. Pola tambahan bisa diisi di `bot.user_agent_contains`.
 
-Crawler Facebook/Meta (`facebookexternalhit`, `Facebot`, `meta-externalagent`, `meta-externalfetcher`, `meta-externalads`, `meta-webindexer`) dikontrol terpisah lewat `bot.block_meta_agents` atau checkbox **Blokir agent Facebook/Meta** di dashboard. Default aktif. Kalau dimatikan, crawler itu diarahkan ke URL tujuan yang sama seperti pengunjung.
+Crawler Facebook/Meta (`facebookexternalhit`, `Facebot`, `meta-externalagent`, `meta-externalfetcher`, `meta-externalads`, `meta-webindexer`) dikontrol terpisah lewat `bot.block_meta_agents` atau checkbox **Blokir agent Facebook/Meta** di dashboard. Default aktif.
+
+Bot lain seperti Googlebot, WhatsApp, LinkedInBot, Twitterbot, Instagram, Ahrefs, dan sejenisnya dikontrol lewat `bot.block_other_agents` atau checkbox **Blokir bot lain**. Default aktif. Kalau dimatikan, crawler itu diarahkan ke URL tujuan yang sama seperti pengunjung; bot generik seperti `curl` tetap diblokir.
 
 Bot dan negara yang diblokir diarahkan ke `blocked_target` pada route tersebut (misalnya root halaman tujuan). Kalau `blocked_target` kosong, permintaan ditolak dengan 403.
 

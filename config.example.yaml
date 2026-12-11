@@ -19,6 +19,9 @@ bot:
   # Crawler Facebook/Meta diarahkan ke blocked_target. Matikan dari dashboard jika perlu.
   # Default true kalau opsi ini tidak diisi.
   block_meta_agents: true
+  # Bot lain (Googlebot, WhatsApp, LinkedIn, SEO, dll.) diarahkan ke blocked_target.
+  # Default true kalau opsi ini tidak diisi.
+  block_other_agents: true
   # Pola tambahan, tidak peka huruf besar/kecil, dicocokkan sebagai potongan teks.
   user_agent_contains: []
 
